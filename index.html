@@ -4,16 +4,22 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Document</title>
+    <link rel="stylesheet" href="stylesheet.css">
 </head>
 
 
 <body>
-
+<div class="controls"></div>
 <input type="file" id="file" accept="audio/*">
 <audio id="audio" controls></audio>
-<canvas id="canvas" width="800" height="300"></canvas>
-
+<canvas id="canvas" width="800" height="600"></canvas>
+<div class="theme-buttons">
+<button id="darkButton">Dark Mode</button>
+<button id="lightButton">Light Mode</button>
+</div>
+</div>
 <script>
+    
 const file = document.getElementById("file"); // file uploader
 const audio = document.getElementById("audio"); // you play audio through this
 const canvas = document.getElementById("canvas"); // the tag we draw our visualizer to
@@ -22,11 +28,32 @@ let audioCtx; // lets us interact with the browser's audio
 let analyzer; // the audio analyzer!
 let data; // frequency data
 
+
+
+
+const darkButton = document.getElementById("darkButton");
+const lightButton = document.getElementById("lightButton");
+
+darkButton.onclick = () => {
+    document.body.classList.add("dark-mode");
+};
+
+lightButton.onclick = () => {
+    document.body.classList.remove("dark-mode");
+};
+
+
+
 file.onchange = () => { // makes the function run whenever you upload a file
     if (!file.files.length) return; // only run if a file was selected
 
+
+
+    
     audio.src = URL.createObjectURL(file.files[0]); // turn your audio into usable data for your script
 };
+
+
 
 audio.onplay = () => { // upon playing the song
     if (!audioCtx) { // make sure everything is only initialized once
@@ -38,7 +65,9 @@ audio.onplay = () => { // upon playing the song
         source.connect(analyzer); // connect analyzer to the audio 
         analyzer.connect(audioCtx.destination); // send to your speakers
 
-        analyzer.fftSize = 128; // scary fast fourier transform, the math that lets this happen
+        analyzer.fftSize = 2048; // scary fast fourier transform, the math that lets this happen
+
+        analyzer.smoothingTimeConstant = 0.9;
 
         data = new Uint8Array(analyzer.frequencyBinCount); // array of frequencies!
 
@@ -48,20 +77,34 @@ audio.onplay = () => { // upon playing the song
     audioCtx.resume();
 };
 
+
+
 function draw() { // define a function called 'draw'
-    analyzer.getByteFrequencyData(data);
+    
+    analyzer.getByteFrequencyData(data)
 
     ctx.clearRect(0, 0, canvas.width, canvas.height); // clear any other rectangles
 
-    const barWidth = canvas.width / data.length; // define a bar width
+    const barWidth = canvas.width / data.length ; // define a bar width
 
     for (let i = 0; i < data.length; i++) { // loop through all frequencies in our data
         const height = data[i];
-
+        ctx.fillStyle = `hsl(${i / data.length * 720 + 5}, 80%, 60%)`;
+        const center = canvas.width / 2;
+        const rightX = center + (i * barWidth);
+        const leftX = center - (i * barWidth) - barWidth;
         ctx.fillRect(
-            i * barWidth,
-            canvas.height - height,
-            barWidth - 1,
+            
+            rightX,
+            canvas.height/2 - height/2,
+            barWidth - 2,
+            height
+        ); // create one bar!
+        ctx.fillRect(
+            
+            leftX,
+            canvas.height/2 - height/2,
+            barWidth - 2,
             height
         ); // create one bar!
     }
